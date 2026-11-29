@@ -1,0 +1,11 @@
+{
+  "name": "live-matches",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Cloud Function: live ranked 1v1 AoE2:DE matches (Relic observable ads + ratings)",
+  "main": "index.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "local": "node local.js" },
+  "dependencies": { "steam-user": "5.3.0" },
+  "overrides": { "adm-zip": "0.6.1", "protobufjs": "7.6.6" }
+}
