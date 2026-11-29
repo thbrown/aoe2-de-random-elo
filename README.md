@@ -8,20 +8,16 @@ Live: https://thbrown.github.io/aoe2-de-random-elo/
 
 ## Dev Stuff
 
-### 'yarn install'
+The page gets live games from a Cloud Function (`functions/live-matches`, see `PLAN.md` for how it works). Set the URL it uses with `VITE_LIVE_MATCHES_URL` (e.g. in `.env.local`), or edit the default in `src/App.jsx`.
 
-### `yarn start`
+### `npm ci`
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+Installs the exact pinned dependencies (`.npmrc` disables install scripts).
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+### `npm run dev`
 
-### `yarn build`
+Runs the app in development mode at [http://localhost:5173](http://localhost:5173).
 
-Builds the app for production to the `build` folder. Then it will be copied to the `docs` folder because thats where github pages expects it.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### `npm run build`
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Builds the site into `docs/`, which is where GitHub Pages expects it. Commit the result to publish.

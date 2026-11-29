@@ -1,17 +1,17 @@
 import "./App.css";
 
 import React, { Component } from "react";
-import Helper from "./helper.js";
-import MatchPanel from "./MatchPanel.js";
+import MatchPanel from "./MatchPanel.jsx";
 
-const AOE2_NET_PROXY_URL =
-  "https://us-central1-age-of-empires-307521.cloudfunctions.net/aoe2-net-cors-proxy";
+// Cloud Function in functions/live-matches. Override at build time with
+// VITE_LIVE_MATCHES_URL (e.g. in .env.local) to point at a local stub.
+const LIVE_MATCHES_URL =
+  import.meta.env.VITE_LIVE_MATCHES_URL ||
+  "https://us-central1-age-of-empires-307521.cloudfunctions.net/live-matches";
 
 const DEFAULT_MIN_RATING = 500;
 const DEFAULT_MAX_RATING = 2000;
 const DEFAULT_NUMBER_OF_MATCHES = 5;
-
-const MATCHES_TO_REQUEST = 500; // Must be less than 1k
 
 // TODO: strictly in bounds?
 
@@ -67,77 +67,44 @@ export default class extends Component {
         document.getElementById("loading-hider").classList.add("none");
         document.getElementById("loading").classList.remove("none");
 
-        const response = await fetch(AOE2_NET_PROXY_URL, {
-          method: "POST", // *GET, POST, PUT, DELETE, etc.
-          mode: "cors", // no-cors, *cors, same-origin
-          cache: "no-cache", // *default, no-cache, reload, force-cache, only-if-cached
-          credentials: "same-origin", // include, *same-origin, omit
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          redirect: "follow", // manual, *follow, error
-          referrerPolicy: "no-referrer", // no-referrer, *no-referrer-when-downgrade, origin, origin-when-cross-origin, same-origin, strict-origin, strict-origin-when-cross-origin, unsafe-url
-          body: JSON.stringify({
-            query: `matches?game=aoe2de&count=${MATCHES_TO_REQUEST}&since=${
-              Math.round(new Date().getTime() / 1000) - 1000
-            }`,
-          }),
-        });
-
-        //let jsonResponse = response.json();
-        let data = await response.json();
+        const response = await fetch(LIVE_MATCHES_URL);
+        if (!response.ok) {
+          throw new Error("Live matches request failed: " + response.status);
+        }
+        const data = await response.json();
         console.log(data);
 
-        // We only want v1 random map ranked games
+        // The function already returns only ranked random map 1v1 games
         let filtered = [];
-        for (let i = 0; i < data.length; i++) {
-          let match = data[i];
+        for (let match of data.matches) {
+          let [playerOne, playerTwo] = match.players;
+          let playerOneRating = playerOne.rating;
+          let playerTwoRating = playerTwo.rating;
 
-          let leaderboardId = match.leaderboard_id;
-
-          if (leaderboardId === 3) {
-            let matchId = match.match_id;
-
-            let playerOneName = match.players[0].name;
-            let playerTwoName = match.players[1].name;
-
-            let playerOneId = match.players[0].profile_id;
-            let playerTwoId = match.players[1].profile_id;
-
-            let playerOneCiv = Helper.getCivLabel(match.players[0].civ);
-            let playerTwoCiv = Helper.getCivLabel(match.players[1].civ);
-
-            let playerOneRating = match.players[0].rating;
-            let playerTwoRating = match.players[1].rating;
-
-            let map = Helper.getMapLabel(match.map_type);
-
-            let avgRating;
-            if (!playerTwoRating && !playerOneRating) {
-              avgRating = "none";
-            } else if (playerTwoRating && playerOneRating) {
-              avgRating = (playerTwoRating + playerOneRating) / 2;
-            } else if (playerTwoRating) {
-              avgRating = playerOneRating;
-            } else {
-              avgRating = playerTwoRating;
-            }
-
-            filtered.push({
-              avgRating,
-              map,
-              playerOneRating,
-              playerTwoRating,
-              matchId,
-              playerOneName,
-              playerTwoName,
-              playerOneCiv,
-              playerTwoCiv,
-              playerOneId,
-              playerTwoId,
-            });
+          let avgRating;
+          if (!playerTwoRating && !playerOneRating) {
+            avgRating = "none";
+          } else if (playerTwoRating && playerOneRating) {
+            avgRating = (playerTwoRating + playerOneRating) / 2;
+          } else if (playerTwoRating) {
+            avgRating = playerTwoRating;
+          } else {
+            avgRating = playerOneRating;
           }
+
+          filtered.push({
+            avgRating,
+            map: match.map,
+            playerOneRating,
+            playerTwoRating,
+            matchId: match.matchId,
+            playerOneName: playerOne.name,
+            playerTwoName: playerTwo.name,
+            playerOneCiv: playerOne.civ || "unknown",
+            playerTwoCiv: playerTwo.civ || "unknown",
+            playerOneId: playerOne.profileId,
+            playerTwoId: playerTwo.profileId,
+          });
         }
 
         console.log("Filtered Matches (Ranked 1v1 Only)", filtered);
@@ -149,7 +116,10 @@ export default class extends Component {
           let pickedMatchDiff = 99999999;
           for (let i = 0; i < filtered.length; i++) {
             let matchToConsider = filtered[i];
-            if (matchToConsider.avgRating) {
+            if (
+              matchToConsider.avgRating &&
+              !pickedMatches.includes(matchToConsider)
+            ) {
               let diff = Math.abs(targetRatings[j] - matchToConsider.avgRating);
               if (diff < pickedMatchDiff) {
                 pickedMatch = matchToConsider;
@@ -161,11 +131,15 @@ export default class extends Component {
         }
         console.log("Selected", pickedMatches);
 
+        pickedMatches = pickedMatches.filter((m) => m);
+        if (pickedMatches.length === 0) {
+          alert("No live ranked 1v1 matches were found right now, try again soon");
+        }
         this.setState({ selectedMatches: pickedMatches });
       } catch (e) {
         console.log(e);
         alert(
-          "Sorry, there was an error while attempting to get data from aoe2.net"
+          "Sorry, there was an error while attempting to get the live matches"
         );
       } finally {
         // Un Show loading animation
@@ -283,7 +257,7 @@ export default class extends Component {
             View source code on{" "}
             <a href="https://github.com/thbrown/aoe2-de-random-elo">github</a>
             <br></br>
-            Data from <a href="https://aoe2.net/#api">https://aoe2.net/#api</a>
+            Live match data from the World's Edge community API
             <br></br>
             <br></br>
             Age of Empires II: Definitive Edition© Microsoft Corporation. This
@@ -303,24 +277,3 @@ export default class extends Component {
 const getRandomRating = function (min, max) {
   return Math.round(Math.random() * (max - min) + min);
 };
-
-/*
-
-Useful CURL commands for testing CORS
-
-curl -H "Origin: http://localhost:3000" --verbose \
-    "https://us-central1-age-of-empires-307521.cloudfunctions.net/aoe2-net-cors-proxy"
-
-PREFLIGHT request test
-
-curl -H "Origin: http://localhost:3000" \
-  -H "Access-Control-Request-Method: POST" \
-  -H "Access-Control-Request-Headers: X-Requested-With" \
-  -X OPTIONS --verbose \
-  https://us-central1-age-of-empires-307521.cloudfunctions.net/aoe2-net-cors-proxy
- 
- {
-          "query": "matches?game=aoe2de&count=1&since=1596775000"
-        }
- 
-  */

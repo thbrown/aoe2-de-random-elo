@@ -2,6 +2,10 @@ import React, { Component } from "react";
 
 import "./matchPanel.css";
 
+const hideBrokenImage = (e) => {
+  e.target.style.visibility = "hidden";
+};
+
 export default class extends Component {
   constructor(props) {
     super();
@@ -31,18 +35,19 @@ export default class extends Component {
               <div className="player-container">
                 <div className="player-name-container">
                   <img
+                    onError={hideBrokenImage}
                     className="civ-logo"
                     alt={this.props.playerOneCiv}
                     title={this.props.playerOneCiv}
                     src={
-                      "https://thbrown.github.io/aoe2-de-random-elo/civs/" + // TODO: this should really be PUBLIC_URL somehow
+                      import.meta.env.BASE_URL + "civs/" +
                       this.props.playerOneCiv.toLowerCase() +
                       ".png"
                     }
                   ></img>
                   <div>
                     <a
-                      href={`https://aoe2.net/#profile-${this.props.playerOneId}`}
+                      href={`https://www.aoe2companion.com/profile/${this.props.playerOneId}`}
                     >
                       {this.props.playerOneName}
                     </a>
@@ -61,18 +66,19 @@ export default class extends Component {
               <div className="player-container">
                 <div className="player-name-container">
                   <img
+                    onError={hideBrokenImage}
                     className="civ-logo"
                     alt={this.props.playerTwoCiv}
                     title={this.props.playerTwoCiv}
                     src={
-                      "https://thbrown.github.io/aoe2-de-random-elo/civs/" +
+                      import.meta.env.BASE_URL + "civs/" +
                       this.props.playerTwoCiv.toLowerCase() +
                       ".png"
                     }
                   ></img>
                   <div>
                     <a
-                      href={`https://aoe2.net/#profile-${this.props.playerTwoId}`}
+                      href={`https://www.aoe2companion.com/profile/${this.props.playerTwoId}`}
                     >
                       {this.props.playerTwoName}
                     </a>
@@ -93,7 +99,7 @@ export default class extends Component {
             <div>
               <a
                 className="spectate-game button match-option-button"
-                href={`https://aoe2.net/s/${this.props.matchId}`}
+                href={`aoe2de://1/${this.props.matchId}`}
               >
                 Spectate in DE
               </a>
