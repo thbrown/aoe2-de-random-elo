@@ -47,7 +47,7 @@ export default class extends Component {
                   ></img>
                   <div>
                     <a
-                      href={`https://www.aoe2companion.com/profile/${this.props.playerOneId}`}
+                      href={`https://www.aoe2companion.com/players/${this.props.playerOneId}`}
                     >
                       {this.props.playerOneName}
                     </a>
@@ -78,7 +78,7 @@ export default class extends Component {
                   ></img>
                   <div>
                     <a
-                      href={`https://www.aoe2companion.com/profile/${this.props.playerTwoId}`}
+                      href={`https://www.aoe2companion.com/players/${this.props.playerTwoId}`}
                     >
                       {this.props.playerTwoName}
                     </a>

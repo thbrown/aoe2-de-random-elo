@@ -50,6 +50,7 @@ Full chain works from Node (`steam-user` only, Steam Guard disabled on the burne
       URL: https://us-central1-age-of-empires-307521.cloudfunctions.net/live-matches
       Redeploy: `cd functions/live-matches && gcloud functions deploy live-matches --gen2 --region=us-central1 --runtime=nodejs22 --source=. --entry-point=liveMatches --trigger-http --allow-unauthenticated --memory=512MiB --timeout=90s --max-instances=2 --set-secrets=STEAM_ACCOUNT_NAME=steam-username:latest,STEAM_PASSWORD=steam-pwd:latest --project=age-of-empires-307521`
 - [x] Page migrated CRA -> Vite (npm, pinned, `--ignore-scripts`), verified against the real function.
+- Game updated and the page says "no live matches"? Check Cloud Logging for "Relic returned 0 observable advertisements". The build number comes from the Steam news feed ("Update NNNNN"); a hotfix with no post leaves it stale. Override it: `gcloud functions deploy live-matches ... --update-env-vars BUILD=<number> --project=age-of-empires-307521` (BUILD wins over the feed; remove it with `--remove-env-vars BUILD`). Current build is on the game's launch screen (bottom-left). If that doesn't fix it, `versionFlags` (56950784) / `clientLibVersion` (190) may have changed: see the LibreMatch wiki `getting-started/example-lobby-browser`.
 - [ ] Verify `aoe2de://1/<id>` actually opens the spectator in the game (needs a Windows machine with the game).
 - [ ] Commit + push (docs/ is already rebuilt with the live URL).
 - [x] Civ icons: all API civs now have icons in `public/civs` (from SiegeEngineers/aoe2techtree `img/Civs`).

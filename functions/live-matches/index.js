@@ -5,7 +5,7 @@
 // the Relic session is reused until the API answers 401.
 //
 // Env: STEAM_ACCOUNT_NAME, STEAM_PASSWORD (from Secret Manager); optional BUILD
-// (fallback game build number), ALLOWED_ORIGINS (comma separated).
+// (game build number; overrides the Steam news feed lookup), ALLOWED_ORIGINS (comma separated).
 const SteamUser = require("steam-user");
 const zlib = require("zlib");
 
@@ -41,6 +41,8 @@ async function getJson(url, init = {}) {
 }
 
 async function getBuild() {
+  // A manually set BUILD always wins (use it when the Steam news feed is stale).
+  if (process.env.BUILD) return process.env.BUILD;
   if (cache.build && Date.now() - cache.build.at < BUILD_TTL_MS) return cache.build.value;
   try {
     const feed = await (
@@ -54,7 +56,6 @@ async function getBuild() {
   } catch (e) {
     console.warn("build lookup failed:", e.message);
   }
-  if (process.env.BUILD) return process.env.BUILD;
   throw new Error("Could not determine game build number (set BUILD)");
 }
 
@@ -181,6 +182,10 @@ async function refresh() {
     if (e.status !== 401) throw e; // only re-authenticate on auth failures
     console.warn("Relic session rejected (401), logging in again");
     resp = await fetchObservable(await getSession(true), build);
+  }
+  if (resp[1].length === 0) {
+    // Relic answers 200 with an empty list when the build / versionFlags / clientLibVersion are stale.
+    console.warn(`Relic returned 0 observable advertisements (build ${build}); check build number, versionFlags and clientLibVersion`);
   }
   const matches = await addRatings(parseMatches(resp));
   return { fetchedAt: Math.floor(Date.now() / 1000), build, matches };
