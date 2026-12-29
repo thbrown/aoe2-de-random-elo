@@ -256,6 +256,8 @@ export default class extends Component {
           <div className="footer">
             View source code on{" "}
             <a href="https://github.com/thbrown/aoe2-de-random-elo">github</a>
+            {" | "}
+            <a href="metrics-privacy.html">privacy</a>
             <br></br>
             Live match data from the World's Edge community API
             <br></br>
